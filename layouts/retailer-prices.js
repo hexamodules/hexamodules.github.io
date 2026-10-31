@@ -6,7 +6,7 @@ const install=(id,ja,en,productKeys)=>({id,ja,en,kind:'installation',productKeys
 export const RETAILER_PRICES=[
  install('fit-floor','床（全柄共通）','Floor · all finishes',['floor:']),
  install('fit-ceiling','DX 天井（全樹種共通）','DX ceiling · all woods',['ceiling:']),
- install('fit-panel','DX カラーパネル3枚（全色共通）','DX colour panels · three panels',['panel:']),
+ install('fit-panel','DX カラーパネル5枚（全色共通）','DX colour panels · five panels',['panel:']),
  install('fit-wall','DX 壁面＋カラーパネル（全色共通）','DX wall and colour panel package',['wall:']),
  install('fit-twi-ceiling','TWI 天井（付属照明の取付込み）','TWI ceiling with integrated lighting',['twi-ceiling:']),
  install('fit-twi-quarter','TWI クォーターパネル（1枚）','TWI quarter panel · one side',['twi-quarter']),

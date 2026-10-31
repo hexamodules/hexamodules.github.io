@@ -1,0 +1,11 @@
+/* Shared public headers: keep the partner destination inside navigation. */
+header nav .partner-login { white-space: nowrap; font-size: 12px; }
+@media (min-width: 701px) and (max-width: 1000px) {
+  .site-header { gap: 20px; }
+  .site-header nav { gap: 18px; }
+  .site-header .language-switch { padding-left: 12px; }
+}
+@media (max-width: 700px) {
+  header.site-header nav, body > header:not(.site-header) nav { flex-wrap: wrap; justify-content: flex-start; gap: 0 16px; }
+  header nav .partner-login { margin-left: auto; }
+}
