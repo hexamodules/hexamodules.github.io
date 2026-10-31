@@ -1,10 +1,18 @@
-import {currentAccount, signOut} from './auth.js?v=20261031';
+import {currentAccount, restoreAccount, signOut, authMessage} from './auth.js?v=20261031-plain1';
 import {ENQUIRY_ENDPOINT} from '../layouts/enquiry-config.js?v=20261007-1850';
 import {confirmReceipt} from '../layouts/dealer-enquiry.js?v=20261011-front-shower';
 
-const account = currentAccount();
-if (!account) location.replace('/partners/');
-else initOrder(account);
+try {
+  const account = await restoreAccount();
+  if (!account) location.replace('/partners/');
+  else { document.querySelector('#session-result').hidden = true; initOrder(account); }
+} catch (error) {
+  if (error.message === 'INVALID_SESSION') signOut();
+  const result = document.querySelector('#session-result');
+  result.textContent = authMessage(error) + ' ';
+  const link = document.createElement('a');
+  link.href = '/partners/'; link.textContent = '法人ログインへ'; result.append(link);
+}
 
 function initOrder(account) {
   const main = document.querySelector('#main');
@@ -20,7 +28,12 @@ function initOrder(account) {
   fields.partner.value = account.partner;
   main.hidden = false;
   // Only the account ID is stored. Request contents remain in this page's memory.
-  window.addEventListener('pageshow', () => {
+  window.addEventListener('pageshow', async event => {
+    if (event.persisted) {
+      main.hidden = true;
+      try { if (!await restoreAccount()) throw Error(); }
+      catch { location.replace('/partners/'); return; }
+    }
     if (!currentAccount()) { main.hidden = true; form.reset(); location.replace('/partners/'); return; }
     main.hidden = false;
     if (!sent) { fields.company.value ||= account.company; fields.name.value ||= account.name; fields.partner.value = account.partner; validate(); }
@@ -54,13 +67,13 @@ function initOrder(account) {
     const order = Object.fromEntries(['company','name','email','phone','reference','customerName','specification','finish','timing','destination','notes'].map(key => [key, fields[key].value.trim()]));
     // Mirror the existing customer envelope; include every detail in the email message too.
     const message = [
-      '法人からの発注依頼', `会社名: ${order.company}`, `ご担当者名: ${order.name}`,
+      '法人からの見積もり依頼', `会社名: ${order.company}`, `ご担当者名: ${order.name}`,
       `会社コード: ${account.partner}`, `問い合わせ番号: ${order.reference || 'なし'}`,
       `お客様のお名前: ${order.customerName || '問い合わせ番号を参照'}`,
       `仕様の内容:\n${order.specification}`, `仕上げ: ${order.finish}`,
       `希望時期: ${order.timing}`, `納品先: ${order.destination}`, `備考:\n${order.notes}`,
     ].join('\n');
-    const body = {type:'partner_order', partner:account.partner, dealer:'hexa-direct', lang:'ja',
+    const body = {type:'partner_order', accountId:account.id, partner:account.partner, dealer:'hexa-direct', lang:'ja',
       customer:{name:order.name,email:order.email,phone:order.phone,region:'',timing:order.timing,message,consent:fields.consent.checked},
       order, source:studio?'studio':'reference', selections:[], images:[], layoutUrl:'https://hexamodules.com/partners/order/'};
     const next = JSON.stringify(body);
@@ -99,7 +112,7 @@ function initOrder(account) {
     } finally {
       clearTimeout(timer); pending = false; fieldset.disabled = sent;
       document.querySelector('#logout').disabled = false;
-      submit.textContent = '発注依頼を送信 →';
+      submit.textContent = '見積もり依頼を送信 →';
     }
   });
 }

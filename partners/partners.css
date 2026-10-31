@@ -50,3 +50,10 @@
  .reference-entry button { width: 100%; min-height: 44px; }
  .account-bar { margin-bottom: 28px; }
 }
+/* Invitation registration shares the login layout, including narrow phones. */
+.login-layout > *, .partner-panel { min-width: 0; }
+#register-form fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+#register-form label { margin-bottom: 26px; }
+#register-form .button { width: 100%; white-space: normal; gap: 12px; }
+#register-result { margin-top: 20px; color: #825244; overflow-wrap: anywhere; }
+#invite-retry { min-height: 44px; }
