@@ -1,4 +1,4 @@
-import {FRONT_MOTION_KEYS,isFrontModuleAsset,readFrontMotion,writeFrontMotion,applyFrontBodyMotion} from './front-module-motion.js?v=20261129-front-lagun';
+import {FRONT_MOTION_KEYS,isFrontModuleAsset,readFrontMotion,writeFrontMotion,applyFrontBodyMotion} from './front-module-motion.js?v=20261129-front-lagun-storage90-2';
 import {moduleNames,moduleName,moduleSpecificationName} from './module-names.js?v=20261011-front-shower';
 import {startingConfiguration,hasSavedConfiguration} from './base-configuration.js?v=20261011-super-gl-base';
 import {scheduleStudioEnvironment,contactShadow} from './studio-environment.js?v=20261011-context';
@@ -131,7 +131,7 @@ const sideFill=new THREE.DirectionalLight(0xffffff,.35);sideFill.position.set(38
 const floor=new THREE.Mesh(new THREE.PlaneGeometry(20000,20000),new THREE.ShadowMaterial({color:0x4a4941,opacity:.18}));floor.rotation.x=-Math.PI/2;floor.position.y=-588;floor.receiveShadow=false;scene.add(floor);
 const dayGround=floor.material,nightGround=new THREE.MeshStandardMaterial({color:0x77716a,roughness:1,metalness:0});
 const grid=new THREE.GridHelper(7200,36,0xd1d1c5,0xe0e0d5);grid.position.set(0,-587,2000);grid.material.transparent=true;grid.material.opacity=0;scene.add(grid);
-const {createAssetLoader}=await import('./lightweight-loader.js?v=20261129-front-lagun');
+const {createAssetLoader}=await import('./lightweight-loader.js?v=20261129-front-lagun-storage90-2');
 const assetLoader=createAssetLoader();
 const entranceTier=document.documentElement.classList.contains('intro-active')?'mobile':assetLoader.tier;
 let vehicleUpgrade,entranceShell=document.documentElement.classList.contains('intro-active');
@@ -287,14 +287,14 @@ assetReleaseObserver.observe($('#viewport'),{attributes:true,attributeFilter:['d
 async function loadModel(key){const version=furnitureVersion(key);if(cache.has(key)){const pending=cache.get(key),existing=await pending;if(cache.get(key)!==pending)return loadModel(key);if(!version||existing.userData.furnitureVersion===version)return existing;releaseFurniture(key);}if(Object.values(TWI_KEYS).includes(key)){const pending=Promise.resolve(twiVisuals.get(key));cache.set(key,pending);return pending}let promise=(async()=>{
  let furnitureData;
  if(version){
-  const {loadBlenderFurniture}=await import('./blender-furniture.js?v=20261129-front-lagun');
+  const {loadBlenderFurniture}=await import('./blender-furniture.js?v=20261129-front-lagun-storage90-2');
   const result=await loadBlenderFurniture(assetLoader,key,version);
   // The legacy fallback table uses pre-Lagun body/part indices. Never apply it to this geometry.
   if(isFrontModuleAsset(key)&&!result?.group)throw Error('フロントモジュールのGLBを読み込めません。再読み込みしてください。');
   furnitureData=result?.data;
   if(result?.group){result.group.userData.furnitureVersion=version;scene.add(result.group);result.finish();loadedModels.set(key,result);return result.group}
  }
- const loaded=(key===FLOOR.key&&!blenderFloorDisabled?await (await import('./blender-floor.js')).loadBlenderFloor(assetLoader,key):null)||await assetLoader.load(key,isFrontModuleAsset(key)?"?v=20261129-front-lagun":key===PANEL.key?"?v="+PANEL.revision:key==='lounge-bed'?"?v=20261128-lounge-lids-2":"",furnitureData,entranceShell&&['vehicle',TAILGATE,BODY_COMPLETION,SLIDING_DOOR].includes(key)?'mobile.exterior':entranceTier);const {data,buffer:buf}=loaded;try{let mats=Object.fromEntries(Object.entries(data.materials).map(([k,v])=>[k,materialFor(v,key)]));let group=new THREE.Group();group.name=data.base_module||key;group.userData.data=data;group.userData.furnitureVersion=version;group.userData.moduleId=modules[data.base_module||key]?(data.base_module||key):key==='centre-mattresses'?'two-side-bed':key==='lounge-fillers'?'lounge-bed':null;group.visible=false;group.userData.blenderFloor=!!loaded.geometries;
+ const loaded=(key===FLOOR.key&&!blenderFloorDisabled?await (await import('./blender-floor.js')).loadBlenderFloor(assetLoader,key):null)||await assetLoader.load(key,isFrontModuleAsset(key)?"?v=20261129-front-lagun-storage90-2":key===PANEL.key?"?v="+PANEL.revision:key==='lounge-bed'?"?v=20261128-lounge-lids-2":"",furnitureData,entranceShell&&['vehicle',TAILGATE,BODY_COMPLETION,SLIDING_DOOR].includes(key)?'mobile.exterior':entranceTier);const {data,buffer:buf}=loaded;try{let mats=Object.fromEntries(Object.entries(data.materials).map(([k,v])=>[k,materialFor(v,key)]));let group=new THREE.Group();group.name=data.base_module||key;group.userData.data=data;group.userData.furnitureVersion=version;group.userData.moduleId=modules[data.base_module||key]?(data.base_module||key):key==='centre-mattresses'?'two-side-bed':key==='lounge-fillers'?'lounge-bed':null;group.visible=false;group.userData.blenderFloor=!!loaded.geometries;
  if(loaded.geometries)for(const mat of Object.values(mats))if(mat.userData.floorFinish){mat.userData.blenderFloor=true;mat.onBeforeCompile=()=>{};mat.customProgramCacheKey=()=>'blender-floor-tile-v1'}
  for(const b of data.bodies){const node=new THREE.Group();node.name=b.name;node.userData=b;node.userData.initialBounds=b.bounds;for(const p of b.parts){let g=loaded.geometries?.get(b.name)?.clone()||new THREE.BufferGeometry();if(!loaded.geometries){g.setAttribute('position',new THREE.BufferAttribute(assetLoader.attribute(p,'position',buf),3));g.setAttribute('normal',new THREE.BufferAttribute(assetLoader.attribute(p,'normal',buf),3));g.setAttribute('uv',new THREE.BufferAttribute(assetLoader.attribute(p,'uv',buf),2));g.setIndex(new THREE.BufferAttribute(assetLoader.attribute(p,'index',buf),1));}g.computeBoundingSphere();let mesh=new THREE.Mesh(g,mats[p.material]);if(/PFS BOX23L/.test(b.path||'')&&/^ボディ/.test(b.name)){mesh.material=mesh.material.clone();mesh.material.color.set('#969594');mesh.material.metalness=0;mesh.material.roughness=.6;mesh.material.envMapIntensity=.35;}mesh.castShadow=key!=='vehicle'&&key!==TAILGATE&&key!==SLIDING_DOOR&&key!==FRONT_DOOR&&key!==BODY_COMPLETION&&key!==CEILING.key&&!isLight(key);mesh.receiveShadow=true;if(!assetLoader.isVehicle(key)){mesh.userData.originalPosition=g.attributes.position.array.slice();mesh.userData.originalNormal=g.attributes.normal.array.slice();}if(!loaded.geometries)visualMaterials.mesh(mesh,b.bounds);mesh.userData.blenderFloor=!!loaded.geometries;node.add(mesh)}countertopVisuals.apply(node,data.base_module||key);if(key===WALL.key)registerWallPanel(node);if(key===PANEL.key)registerColorPanel(node);if(key===CEILING.key)ceilingPanels.push(node);if(key===FLOOR.key)for(const mesh of node.children)if(mesh.material.userData.floorFinish)floorSurfaces.push(mesh);group.add(node)}let fallbackTextures;if(version)fallbackTextures=await (await import('./blender-fallback.js?v=20261011-motion')).matchBlenderFallback(group,key,version);scene.add(group);if(isLight(key))registerLightRig(key,data);loaded.finish();loadedModels.set(key,{group,textures:fallbackTextures,materials:new Set([...Object.values(mats),...group.children.flatMap(n=>n.children.flatMap(m=>[].concat(m.material)))])});return group}catch(error){loaded.fail();throw error}})();cache.set(key,promise);promise.catch(()=>{if(cache.get(key)===promise)cache.delete(key)});return promise;}
 
@@ -846,7 +846,7 @@ new MutationObserver(()=>{
 let pinStudio=null;
 async function ensurePins(){
  if(pinStudio)return;
- const {createPinStudio}=await import('./studio-pins.js?v=20261129-front-lagun');
+ const {createPinStudio}=await import('./studio-pins.js?v=20261129-front-lagun-storage90-2');
  pinStudio=createPinStudio({scene,camera,controls,renderer,getState:()=>state,
   previewMotion,
   apply:patch=>{clearMotionBaseline(patch);if(patch.bed!==undefined)rearType=FULL.includes(patch.bed)?'full':'single';return apply({...state,...patch});},

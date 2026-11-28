@@ -1,4 +1,4 @@
-import {isFrontModuleAsset} from './front-module-motion.js?v=20261129-front-lagun';
+import {isFrontModuleAsset} from './front-module-motion.js?v=20261129-front-lagun-storage90-2';
 // All 13 furniture modules, two linked accessories and four complete front/rear variants. Original CAD metadata controls placement and motion.
 // Replace <key>-birch.glb / <key>-hexa.glb in assets/blender; no size/hash manifest.
 // 2026-10-10: both finishes approved by the owner; validate each loaded asset.
@@ -6,11 +6,11 @@ const unavailable=new Set();
 export async function loadBlenderFurniture(transport,key,finish){
  const [{GLTFLoader},{MeshoptDecoder},THREE]=await Promise.all([
   import('./vendor/GLTFLoader.js'),import('./vendor/meshopt_decoder.module.js'),import('./vendor/three.module.js')]);
- const response=await fetch(`assets/${key}.mesh.json${isFrontModuleAsset(key)?'?v=20261129-front-lagun':key==='lounge-bed'?'?v=20261128-lounge-lids-2':''}`);
+ const response=await fetch(`assets/${key}.mesh.json${isFrontModuleAsset(key)?'?v=20261129-front-lagun-storage90-2':key==='lounge-bed'?'?v=20261128-lounge-lids-2':''}`);
  if(!response.ok)return null;
  const data=await response.json();
  for(const variant of finish==='black'?['hexa']:['birch']){
-  const url=`assets/blender/${key}-${variant}.glb${isFrontModuleAsset(key)?'?v=20261129-front-lagun':''}`;
+  const url=`assets/blender/${key}-${variant}.glb${isFrontModuleAsset(key)?'?v=20261129-front-lagun-storage90-2':''}`;
   if(unavailable.has(url))continue;
   let job,gltf;const geometries=new Set(),materials=new Set(),textures=new Set();
   const dispose=()=>{for(const g of geometries)g.dispose();for(const m of materials)m.dispose();for(const t of textures){t.dispose();t.source?.data?.close?.()}};
