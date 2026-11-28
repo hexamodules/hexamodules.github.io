@@ -5,7 +5,7 @@ const unavailable=new Set();
 export async function loadBlenderFurniture(transport,key,finish){
  const [{GLTFLoader},{MeshoptDecoder},THREE]=await Promise.all([
   import('./vendor/GLTFLoader.js'),import('./vendor/meshopt_decoder.module.js'),import('./vendor/three.module.js')]);
- const response=await fetch(`assets/${key}.mesh.json${key==='lounge-bed'?'?v=20261128-lounge-lids':''}`);
+ const response=await fetch(`assets/${key}.mesh.json${key==='lounge-bed'?'?v=20261128-lounge-lids-2':''}`);
  if(!response.ok)return null;
  const data=await response.json();
  for(const variant of finish==='black'?['hexa']:['birch']){
