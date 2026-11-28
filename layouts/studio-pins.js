@@ -219,6 +219,7 @@ export function createPinStudio(api){
    ...I_SEAT_POSES.filter(p=>p.id!=='forward').map(p=>[p.id,text(p.id==='rearward'?'反転':'フラット',p.id==='rearward'?'Turn around':'Flat'),s.iSeatPose===p.id,{iSeatPose:p.id,iSeatSlide:iSeatDefaultSlide(p.id)}]),
    ['reset',text('戻す','Reset'),s.iSeatPose==='forward',{iSeatPose:'forward',iSeatSlide:iSeatDefaultSlide('forward')}]
   ]);
+  if((key==='front'||key==='motion')&&s.front==='front-module')for(const [id,field,ja,enTitle] of [['front-lid','frontLidOpen','収納扉を開ける','Open storage lid'],['front-table','frontTableOpen','折りたたみテーブル','Folding table']])group(id,text(ja,enTitle),[['open',text('開く','Open'),!!s[field],{[field]:true}],['reset',text('閉じる','Close'),!s[field],{[field]:false}]]);
   if((key==='front'||key==='motion')&&s.front==='aluminum-front-kitchen')toggle('front-storage',t(names.front),'frontStorage','引き出しを出す','Pull out tray');
   if((key==='left'||key==='motion')&&['active-side-cabinet','aluminum-side-cabinet'].includes(s.cab))toggle('cab-storage',t(names.left),'cabStorage','引き出しを出す','Pull out tray');
   if((key==='left'||key==='motion')&&s.cab==='side-cabinet')toggle('cab-table',t(names.left),'cabTableOpen','テーブルを上げる','Raise table');

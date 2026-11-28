@@ -32,7 +32,7 @@ export function createAssetLoader(){
    job.total=info.json+(compressed&&gzip?info.gzip:info.binary);
    const base=compressed?'assets/lightweight/q14/':'assets/';
    const data=metadata||JSON.parse(new TextDecoder().decode(await read(`${base}${id}.mesh.json${revision}`,job)));
-   let buffer=await read(base+data.binary+(compressed&&gzip?'.gz':''),job);
+   let buffer=await read(base+data.binary+(compressed&&gzip?'.gz':'')+revision,job);
    if(compressed){
     if(gzip){const bytes=new Uint8Array(buffer);if(bytes[0]===31&&bytes[1]===139)buffer=await new Response(new Blob([buffer]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()}
     if(data.codec!=='meshopt-int32-v1')throw Error(`Unsupported mesh codec: ${data.codec}`);
