@@ -228,7 +228,11 @@ export function createPinStudio(api){
     toggle('bed-front',t('前側のベッド'),'frontExpanded','広げる','Extend');
     toggle('bed-rear',t('後側のベッド'),'rearExpanded','広げる','Extend');
    }else if(['slide-bed','lounge-slide-bed'].includes(s.bed))toggle('bed',t(names.bed),'expanded','広げる','Extend');
-   if(['lounge-bed','lounge-slide-bed','aluminum-bed','two-side-bed'].includes(s.bed))toggle('bed-storage',t('後部収納を引き出す'),'storage','引き出しを出す','Pull out storage');
+   if(s.bed==='lounge-bed')group('bed-storage',text('収納を開く','Open storage'),[
+    ['open',text('開く','Open'),!!s.storage,{storage:true}],
+    ['reset',text('閉じる','Close'),!s.storage,{storage:false}]
+   ]);
+   else if(['lounge-slide-bed','aluminum-bed','two-side-bed'].includes(s.bed))toggle('bed-storage',t('後部収納を引き出す'),'storage','引き出しを出す','Pull out storage');
   }
   if(region.querySelector('button')){popup.append(region);if(focus)region.querySelector(`[data-preview-motion="${focus}"]`)?.focus({preventScroll:true});}
   else if(key==='motion'){const empty=document.createElement('p');empty.textContent=text('動かせる家具を選ぶと、ここに操作が出ます。','Select movable furniture to see its controls here.');region.append(empty);popup.append(region);}
