@@ -12,7 +12,7 @@ async function resolveCountertopVisuals(getCountertopVisuals,renderer){
  let visuals=await getCountertopVisuals?.();
  // Also tolerate an older caller/factory with only the apply() placeholder.
  if(!visuals?.material){
-  const {createCountertopVisuals}=await import('../countertops.js?v=20261204d');
+  const {createCountertopVisuals}=await import('../countertops.js?v=20261204e');
   visuals=await createCountertopVisuals({renderer});
  }
  if(!visuals?.material)throw Error('M Special: 天板の材質を初期化できませんでした。');

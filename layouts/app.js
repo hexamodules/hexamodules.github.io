@@ -25,7 +25,7 @@ import {OrbitControls} from './vendor/OrbitControls.js';
 (async()=>{
 const previewKey=new URLSearchParams(location.search).get('p');
 // Bump this entry version whenever private furniture code, geometry or textures change.
-const privateFurniture=/^[a-f0-9]{16}$/.test(previewKey||'')?await import(`./p-${previewKey}/entry.js?v=20261204d`):null;
+const privateFurniture=/^[a-f0-9]{16}$/.test(previewKey||'')?await import(`./p-${previewKey}/entry.js?v=20261204e`):null;
 let privatePreview=null;
 if(privateFurniture){document.documentElement.classList.remove('intro-active','complete-loading');document.documentElement.dataset.privateFurniture='1';}
 
@@ -231,7 +231,7 @@ let countertopVisualsReady;
 // One shared initialization, independent of the studio features' loading order.
 function getCountertopVisuals(){
  return countertopVisualsReady??=(async()=>{
-  const {createCountertopVisuals: create}=await import('./countertops.js?v=20261204d');
+  const {createCountertopVisuals: create}=await import('./countertops.js?v=20261204e');
   const visuals=await create({renderer});
   if(!visuals?.material)throw Error('天板の材質を初期化できませんでした。');
   countertopVisuals=visuals;
@@ -746,7 +746,7 @@ async function apply(s=state,{history=true,ui=true,entryReveal=false}={}){const 
  const floorModel=models.find(g=>g.name===FLOOR.key);if(floorModel){const replaced=new Set(floorModel.userData.data.source.replaces_vehicle_bodies);for(const node of models.find(g=>g.name==='vehicle').children)if(replaced.has(node.name))node.visible=false}
  const panelModel=models.find(g=>g.name===PANEL.key);if(panelModel){for(const node of panelModel.children)node.visible=!(wallEnabled()&&node.userData.hide_with_wall);const replaced=new Set(panelModel.userData.data.source.replaces_vehicle_bodies);for(const node of models.find(g=>g.name==='vehicle').children)if(replaced.has(node.name))node.visible=false}
  let bed=models.find(g=>g.name===state.bed),cab=models.find(g=>g.name===state.cab);let fit=bed&&SINGLE.includes(state.bed)?(placementReportFor()?.fit||travelFor(bed,cab)):null;if(bed&&['lounge-bed','slide-bed','lounge-slide-bed'].includes(state.bed))stretch(bed,bedLength());if(bed)positionMotion(bed,fit);if(cab)positionMotion(cab,null);const frontModel=models.find(g=>g.name===state.front);if(frontModel)positionMotion(frontModel,null);mattressVisuals.update(models,state,fit,bedLength());setFinish();setWallFinish();setPanelFinish();setCeilingFinish();setFloorFinish();setLighting();
- if(ui){motionUI(fit);$('#dimensions').textContent=privateFurniture?'M Special':state.bed==='none'?`ナロー車体 · ${name(state.front)}`:`ベッド長 ${bedLength().toLocaleString()}mm${fit?'　·　横への展開 '+(state.bed==='aluminum-bed'?fit.front_travel+' / '+fit.rear_travel:fit.travel)+'mm':''}　·　${state.finish==='black'?'ヘキサ':'バーチ'}合板`}
+ if(ui){motionUI(fit);$('#dimensions').textContent=privateFurniture?(privateFurniture.displayName||'M Special'):state.bed==='none'?`ナロー車体 · ${name(state.front)}`:`ベッド長 ${bedLength().toLocaleString()}mm${fit?'　·　横への展開 '+(state.bed==='aluminum-bed'?fit.front_travel+' / '+fit.rear_travel:fit.travel)+'mm':''}　·　${state.finish==='black'?'ヘキサ':'バーチ'}合板`}
  if(ui&&((!airconEnabled()&&activeView==='aircon')||(!panelEnabled()&&['panels','tailgate'].includes(activeView))||(!panelEnabled()&&!state.tailgateLights&&activeView==='tailgate-light')||(!ceilingEnabled()&&!twiCeilingEnabled(state)&&activeView==='ceiling')||(!floorEnabled()&&activeView==='floor')))setView('rear');
  updateInteriorPresentation();
  updateFitDisplay();
