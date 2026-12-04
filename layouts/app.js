@@ -25,7 +25,7 @@ import {OrbitControls} from './vendor/OrbitControls.js';
 (async()=>{
 const previewKey=new URLSearchParams(location.search).get('p');
 // Bump this entry version whenever private furniture code, geometry or textures change.
-const privateFurniture=/^[a-f0-9]{16}$/.test(previewKey||'')?await import(`./p-${previewKey}/entry.js?v=20261204e`):null;
+const privateFurniture=/^[a-f0-9]{16}$/.test(previewKey||'')?await import(`./p-${previewKey}/entry.js?v=20261204f`):null;
 let privatePreview=null;
 if(privateFurniture){document.documentElement.classList.remove('intro-active','complete-loading');document.documentElement.dataset.privateFurniture='1';}
 
@@ -231,7 +231,7 @@ let countertopVisualsReady;
 // One shared initialization, independent of the studio features' loading order.
 function getCountertopVisuals(){
  return countertopVisualsReady??=(async()=>{
-  const {createCountertopVisuals: create}=await import('./countertops.js?v=20261204e');
+  const {createCountertopVisuals: create}=await import('./countertops.js?v=20261204f');
   const visuals=await create({renderer});
   if(!visuals?.material)throw Error('天板の材質を初期化できませんでした。');
   countertopVisuals=visuals;

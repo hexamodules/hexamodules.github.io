@@ -12,7 +12,7 @@ async function resolveCountertopVisuals(getCountertopVisuals,renderer){
  let visuals=await getCountertopVisuals?.();
  // Also tolerate an older caller/factory with only the apply() placeholder.
  if(!visuals?.material){
-  const {createCountertopVisuals}=await import('../countertops.js?v=20261204e');
+  const {createCountertopVisuals}=await import('../countertops.js?v=20261204f');
   visuals=await createCountertopVisuals({renderer});
  }
  if(!visuals?.material)throw Error('Hexa Nook: 天板の材質を初期化できませんでした。');
@@ -40,13 +40,25 @@ export async function create({scene,renderer,visualMaterials,getCountertopVisual
   }catch(error){countertopVisuals.material.map=null;countertopVisuals.material.color.set('#b89b72');countertopVisuals.material.needsUpdate=true;console.warn('Hexa Nook: countertop image unavailable; showing furniture with fallback material',error);}
   finally{clearTimeout(timer);}
  }
+ // Bed slats: the studio's birch face grain; the cut sides get the ply-edge stripes from visualMaterials.mesh().
+ let birchGrain=null;
+ if(data.materials.some(m=>m.kind==='birch')){
+  let timer;
+  try{birchGrain=await Promise.race([new THREE.TextureLoader().loadAsync(assetURL('../assets/wood-grain.jpg').href),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Birch image timed out')),8000);})]);birchGrain.wrapS=birchGrain.wrapT=THREE.RepeatWrapping;birchGrain.colorSpace=THREE.SRGBColorSpace;birchGrain.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());}
+  catch(error){birchGrain=null;console.warn('Hexa Nook: birch image unavailable; plain colour',error);}
+  finally{clearTimeout(timer);}
+ }
  const mats=data.materials.map(info=>{
   if(info.kind==='countertop')return countertopVisuals.material;
+  if(info.kind==='birch'){
+   const m=new THREE.MeshStandardMaterial({color:birchGrain?'#ffffff':new THREE.Color().setRGB(...info.color.map(c=>c/255),THREE.SRGBColorSpace),map:birchGrain,roughness:.68,side:THREE.DoubleSide});m.name='birch plywood';
+   visualMaterials.material(m,{woodKind:true,edge:false,metal:false,isVehicle:false,switchable:false,key:'private'});return m;
+  }
   const m=new THREE.MeshStandardMaterial({color:new THREE.Color().setRGB(...info.color.map(c=>c/255),THREE.SRGBColorSpace),roughness:.76,side:THREE.DoubleSide});
   m.name=info.kind;
   visualMaterials.material(m,{woodKind:info.kind==='edge',edge:info.kind==='edge',metal:info.kind==='metal',isVehicle:false,switchable:info.kind==='hexa',key:'private'});
   if(info.kind==='hexa')visualMaterials.finish(m,false,null);
-  if(info.kind==='cushion'){m.roughness=.96;m.envMapIntensity=.08;cushions.push(m);}
+  if(info.kind==='cushion'){m.roughness=.96;m.envMapIntensity=.08;m.transparent=true;m.opacity=.68;m.depthWrite=false;cushions.push(m);}
   return m;
  });
  const nodes=data.bodies.map(b=>{
