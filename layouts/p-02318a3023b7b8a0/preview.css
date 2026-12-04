@@ -1,0 +1,19 @@
+/* Loaded only after a valid unlisted entry resolves. */
+[data-private-furniture] [data-place="front"], [data-private-furniture] [data-place="bed"], [data-private-furniture] [data-place="left"],
+[data-private-furniture] [data-place="finish"], [data-private-furniture] [data-place="mattress"],
+[data-private-furniture] [data-pin="front"], [data-private-furniture] [data-pin="bed"], [data-private-furniture] [data-pin="left"],
+[data-private-furniture] [data-portrait-row="front"], [data-private-furniture] [data-portrait-row="bed"], [data-private-furniture] [data-portrait-row="left"],
+[data-private-furniture] [data-portrait-row="finish"], [data-private-furniture] [data-portrait-row="mattress"],
+[data-private-furniture] .pin-card-controls, [data-private-furniture] .pin-motion-toggle,
+[data-private-furniture] #front-step,[data-private-furniture] #bed-step,[data-private-furniture] #cabinet-step,
+[data-private-furniture] #review-enquiry,[data-private-furniture] #review-enquiry-top,[data-private-furniture] .dealer-guidance,
+[data-private-furniture] #replay-opening,[data-private-furniture] .panel-footer,[data-private-furniture] #reset-view,
+[data-private-furniture] [data-base-vehicle="super-gl"], [data-private-furniture] .landscape-prompt,
+[data-private-furniture] .pin-summary li:nth-child(2),[data-private-furniture] .pin-summary li:nth-child(3) {display:none!important}
+#m-special-controls{position:absolute;top:64px;left:16px;z-index:35;width:292px;max-width:calc(100% - 32px);max-height:calc(100% - 140px);overflow:auto;background:rgba(250,250,247,.97);color:#272722;border:1px solid #d4d2c8;border-radius:14px;box-shadow:0 8px 28px #0001;font-size:13px}
+#m-special-controls summary{padding:13px 16px;font-size:16px;font-weight:650;cursor:pointer}
+.m-special-body{padding:0 14px 12px}.m-special-finish{margin:0 0 10px;color:#64645c}.m-special-poses{display:grid;grid-template-columns:1fr 1fr;gap:6px}.m-special-poses button{padding:10px 6px;min-height:42px;border:1px solid #c9c7bd;border-radius:8px;background:#fff;color:#333;cursor:pointer}.m-special-poses button[aria-pressed="true"]{background:#353a31;color:#fff;border-color:#353a31}.m-special-poses button:disabled{cursor:wait}
+#m-special-controls fieldset{border:0;padding:0;margin:14px 0 0}#m-special-controls legend{margin-bottom:8px;font-weight:600}#m-special-controls .mattress-color-list{display:flex;gap:5px}#m-special-controls .mattress-color{width:46px;min-width:0;font-size:10px;text-align:center}#m-special-controls .mattress-color img{width:40px;height:40px;border-radius:6px}#m-special-controls input{accent-color:#353a31}#m-special-controls input:checked+img{outline:2px solid #353a31;outline-offset:2px}.m-special-status{font-size:11px;color:#6b6b62;margin:10px 0 0}
+@media(max-width:850px){#m-special-controls{top:10px;left:10px;width:260px;max-height:58%;font-size:12px}#m-special-controls summary{padding:10px 12px}.m-special-body{padding:0 10px 10px}}
+
+[data-private-furniture] #share-layout,[data-private-furniture] #tab-review,[data-private-furniture] #tab-furniture{display:none!important}

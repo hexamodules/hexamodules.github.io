@@ -23,12 +23,18 @@ import {framePortrait,centerPortraitBody} from './portrait-camera.js?v=20261011-
 import * as THREE from 'three';
 import {OrbitControls} from './vendor/OrbitControls.js';
 (async()=>{
+const previewKey=new URLSearchParams(location.search).get('p');
+// Bump this entry version whenever private furniture code, geometry or textures change.
+const privateFurniture=/^[a-f0-9]{16}$/.test(previewKey||'')?await import(`./p-${previewKey}/entry.js?v=20261204d`):null;
+let privatePreview=null;
+if(privateFurniture){document.documentElement.classList.remove('intro-active','complete-loading');document.documentElement.dataset.privateFurniture='1';}
+
 let createEquipmentUI,createLayoutShare,capturePhoto,photoCamera,initLayoutRecall,initRetailerSimulation,createNewVehicleControls,createISeatControls,createISeatVisuals,createDealerOptionsUI,createCountertopVisuals,createReferencePricing,createMattressControls,createMattressVisuals,initStudio,updateStudio,updateReviewIndicator,updateFloorRequirement,createModuleDetails,createOutro;
 let featuresReady;
 
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-let basePending=!hasSavedConfiguration(location.search);
-const completeEntry=new URLSearchParams(location.search).get('complete')==='1';
+let basePending=!privateFurniture&&!hasSavedConfiguration(location.search);
+const completeEntry=!privateFurniture&&new URLSearchParams(location.search).get('complete')==='1';
 const reviewMode=false; // Production capture tools are unavailable on this static site.
 if(initDealerBranding({getLanguage,getLocation:getStudioLocation})===false){document.documentElement.classList.remove('complete-loading');return;}
 const dealerOptions=dealerOptionAvailability(selectedDealer());
@@ -105,7 +111,7 @@ let needsFrame=true;
 // Home matches the owner's elevated side view; keep the named side preset available.
 const DEFAULT_VIEW='home';
 const HOME_VIEW=[[5623.4738,3949.366,-1146.7141],[0,350,2100]];
-let state=parseState(),rearType=FULL.includes(state.bed)?'full':'single',activeView=DEFAULT_VIEW,renderVersion=0,batchRunning=false;
+let state=privateFurniture?privateFurniture.initial(parseState()):parseState(),rearType=FULL.includes(state.bed)?'full':'single',activeView=DEFAULT_VIEW,renderVersion=0,batchRunning=false;
 let dealerOptionsUI={update(){},refresh(){}};
 let lastWallColor=wallEnabled()?state.wall:'white';
 let lastPanelColor=Object.hasOwn(WALL_COLORS,state.panel)?state.panel:wallEnabled()?state.wall:'teffy';
@@ -221,6 +227,17 @@ const twiVisuals=createTwiVisuals({ceilingTextures,ceilingFinishes:CEILING_COLOR
 let mattressVisuals={update(){},refresh(){}};
 let iSeatVisuals={update(){},refresh(){}};
 let countertopVisuals={apply(){}};
+let countertopVisualsReady;
+// One shared initialization, independent of the studio features' loading order.
+function getCountertopVisuals(){
+ return countertopVisualsReady??=(async()=>{
+  const {createCountertopVisuals: create}=await import('./countertops.js?v=20261204d');
+  const visuals=await create({renderer});
+  if(!visuals?.material)throw Error('天板の材質を初期化できませんでした。');
+  countertopVisuals=visuals;
+  return visuals;
+ })();
+}
 let activeAirconMount=null;
 function materialFor(info,key){const n=info.name,l=n.toLowerCase(),col=info.colors||{};let rgb=col.opaque_albedo||col.metal_f0||col.transparent_color||[148,151,146];let woodKind=/birch|oak|オーク材|wood grain|birch edge/.test(l),switchable=/SKY Hexa plywood|Hexa lightweight - charcoal/.test(n);let edge=/cut edge|birch edge/.test(l);let metal=Boolean(col.metal_f0),isVehicle=key==='vehicle'||key===TAILGATE||key===SLIDING_DOOR||key===FRONT_DOOR||key===BODY_COMPLETION;if(/graphite satin metallic/.test(l))rgb=[61,65,69];
  const color=new THREE.Color(`rgb(${rgb.join(',')})`);
@@ -348,9 +365,11 @@ async function compileLighting(){
  // Snapshot native programs: unlike material properties, these cannot be replaced
  // by a later compile while waiting. Stop polling as soon as this context is lost.
  const programs=renderer.info.programs.map(program=>program.program);
+ const deadline=performance.now()+15000;
  while(!contextUnavailable){
   if(programs.every(program=>gl.getProgramParameter(program,extension.COMPLETION_STATUS_KHR)))return true;
-  await new Promise(resolve=>setTimeout(resolve,10));
+  if(performance.now()>=deadline)throw Error('描画の準備が時間内に完了しませんでした。再読み込みしてください。');
+  await new Promise(resolve=>setTimeout(resolve,50));
  }
  return false;
 }
@@ -596,10 +615,11 @@ function configureUI(){
  if(state.bed==='two-side-bed')$('#selection-summary').insertAdjacentHTML('beforeend',`<div class="selection-row"><span>後部スライド</span><b>付属</b></div>`);
  $('#layout-name').textContent='あなたの過ごし方を、この一台に。';
  updateStudio({front:name(state.front),bed:name(state.bed),cab:name(state.cab),finish:state.finish==='black'?'ヘキサ合板':'バーチ合板',ceiling:twiCeilingEnabled(state)?twiCeilingLabel(state):ceilingEnabled()?CEILING_COLORS[state.ceiling].label:'なし',wall:isSuperGL(state)?quarterLabel(state):panelEnabled()?(wallEnabled()?'壁面板張り仕上げ':'カラーパネル')+' · '+WALL_COLORS[panelColor()].label:'なし',floor:floorEnabled()?FLOOR_COLORS[state.floor].label:'未選択',lights:lightingLabel(),ac:airconEnabled()?moduleName('aircon-cube-air460b'):'なし',heater:heaterEnabled()?'Webasto':'なし',insulation:insulationEnabled()?'選択中':'なし'});
- vehicleControls.update();newVehicleControls.update();
+ vehicleControls.update();newVehicleControls.update();privatePreview?.update(state);
  for(const [slot,key] of [['front',state.front],['bed',state.bed],['cab',state.cab]]){const el=$(`[data-choice="${slot}"]`);el.classList.toggle('has-construction',!!modules[key]);if(modules[key])el.innerHTML=`<span class="choice-name">${name(key)}</span> ${constructionBadge(modules[key])}`;}
 }
 function changeBaseVehicle(vehicle){
+ if(privateFurniture)return;
  if(!['dx','super-gl'].includes(vehicle)||vehicle===(opening.active?openingState?.vehicle:state.vehicle))return;
  if(opening.active){openingState=normalizeNewVehicle(normalizeBaseVehicle({...openingState,vehicle}));state=normalizeNewVehicle(normalizeBaseVehicle({...state,vehicle}));vehicleControls.update();newVehicleControls.update();studioEvent('studio_select',{step:'vehicle',item:'base-vehicle',option:state.vehicle});const url=new URL(location.href);url.searchParams.set('vehicle',vehicle);addNewVehicleParams(url.searchParams,state);for(const k of ['wall','panel','ceiling','twi_ceiling','quarter','twi_bar','twi_indirect','ceiling_lights','tailgate_lights'])url.searchParams.delete(k);history.replaceState(null,'',url);requestAnimationFrame(()=>frameOpening?.());return}
  apply(normalizeBaseVehicle({...state,vehicle})).catch(console.error);
@@ -633,7 +653,7 @@ function shippingUI(){
  const requested=state.vehicleSourcing||state.shippingAgent;
  $('#selection-summary').insertAdjacentHTML('beforeend',`<div id="shipping-summary">${rows.map(([title,on])=>`<div class="selection-row"><span>${title}</span><b>${on?'外部エージェントの紹介を希望':'希望しない'}</b></div>`).join('')}${preferenceSummary}${destinationSummary}${requested?'<div class="selection-row shipping-referral-summary"><span>Shipping</span><b>外部エージェントへの紹介希望です。各手配は紹介先のエージェントが行います。</b></div>':''}</div>`);
 }
-function urlFor(s=state){s=motionExportState(s);const q=new URLSearchParams({vehicle:s.vehicle||'dx',front:s.front,bed:s.bed,cab:s.cab,finish:s.finish||state.finish});addNewVehicleParams(q,s);writeFrontMotion(q,s);if(s.front==='i-seat'){q.set('i_seat_slide',String(s.iSeatSlide||0));q.set('i_seat_pose',s.iSeatPose||'forward');q.set('i_seat_color',s.iSeatColor||'light-green');}if(twiCeilingEnabled(s)){q.set('twi_ceiling',s.twiCeiling);if(s.twiBarLights===false)q.set('twi_bar','0');if(s.twiIndirectLights===false)q.set('twi_indirect','0')}if(quarterCount(s))q.set('quarter',s.quarterPanels);if(s.bed==='two-side-bed')q.set('floor_slide','1');if(s.bedMattress)q.set('bed_mattress','1');else if(s.bed==='two-side-bed')q.set('bed_mattress','0');if(s.frontMattress)q.set('front_mattress','1');if(bedMattressEnabled(s))q.set('bed_mattress_color',s.bedMattressColor||'light-green');if(frontMattressEnabled(s))q.set('front_mattress_color',s.frontMattressColor||'light-green');if(wallEnabled(s))q.set('wall',s.wall);if(panelEnabled(s))q.set('panel',Object.hasOwn(WALL_COLORS,s.panel)?s.panel:'auto');if(ceilingEnabled(s))q.set('ceiling',s.ceiling);if(floorEnabled(s))q.set('floor',s.floor);if(airconEnabled(s))q.set('ac',AIRCON.value);if(heaterEnabled(s))q.set('heater',HEATER.value);if(insulationEnabled(s))q.set('insulation',INSULATION.value);if(electricalEnabled(s)){q.set('electrical','standard');q.set('battery',String(s.batteryAh));if(s.inverterW)q.set('inverter',String(s.inverterW))}if(shippingForAustralia()){if(s.vehicleSourcing){q.set('sourcing','1');if(s.sourcingFuel)q.set('sourcing_fuel',s.sourcingFuel);if(s.sourcingDrive)q.set('sourcing_drive',s.sourcingDrive);if(s.sourcingBudget)q.set('vehicle_budget',String(s.sourcingBudget))}if(s.shippingAgent){q.set('shipping','1');addRegistrationParams(q,s)}}if(s.ceilingLights)q.set('ceiling_lights','1');if(s.tailgateLights)q.set('tailgate_lights','1');if(s.night)q.set('night','1');for(const [key,param] of [['expanded','expanded'],['frontExpanded','front_expanded'],['rearExpanded','rear_expanded'],['storage','storage'],['flat','flat']])if(s[key])q.set(param,'1');q.set('location',getStudioLocation().id);q.set('lang',getLanguage());if(reviewMode)q.set("review","1");dealerParams(q);return `${location.pathname}?${q}`}
+function urlFor(s=state){s=motionExportState(s);const q=new URLSearchParams({vehicle:s.vehicle||'dx',front:s.front,bed:s.bed,cab:s.cab,finish:s.finish||state.finish});addNewVehicleParams(q,s);writeFrontMotion(q,s);if(s.front==='i-seat'){q.set('i_seat_slide',String(s.iSeatSlide||0));q.set('i_seat_pose',s.iSeatPose||'forward');q.set('i_seat_color',s.iSeatColor||'light-green');}if(twiCeilingEnabled(s)){q.set('twi_ceiling',s.twiCeiling);if(s.twiBarLights===false)q.set('twi_bar','0');if(s.twiIndirectLights===false)q.set('twi_indirect','0')}if(quarterCount(s))q.set('quarter',s.quarterPanels);if(s.bed==='two-side-bed')q.set('floor_slide','1');if(s.bedMattress)q.set('bed_mattress','1');else if(s.bed==='two-side-bed')q.set('bed_mattress','0');if(s.frontMattress)q.set('front_mattress','1');if(bedMattressEnabled(s))q.set('bed_mattress_color',s.bedMattressColor||'light-green');if(frontMattressEnabled(s))q.set('front_mattress_color',s.frontMattressColor||'light-green');if(wallEnabled(s))q.set('wall',s.wall);if(panelEnabled(s))q.set('panel',Object.hasOwn(WALL_COLORS,s.panel)?s.panel:'auto');if(ceilingEnabled(s))q.set('ceiling',s.ceiling);if(floorEnabled(s))q.set('floor',s.floor);if(airconEnabled(s))q.set('ac',AIRCON.value);if(heaterEnabled(s))q.set('heater',HEATER.value);if(insulationEnabled(s))q.set('insulation',INSULATION.value);if(electricalEnabled(s)){q.set('electrical','standard');q.set('battery',String(s.batteryAh));if(s.inverterW)q.set('inverter',String(s.inverterW))}if(shippingForAustralia()){if(s.vehicleSourcing){q.set('sourcing','1');if(s.sourcingFuel)q.set('sourcing_fuel',s.sourcingFuel);if(s.sourcingDrive)q.set('sourcing_drive',s.sourcingDrive);if(s.sourcingBudget)q.set('vehicle_budget',String(s.sourcingBudget))}if(s.shippingAgent){q.set('shipping','1');addRegistrationParams(q,s)}}if(s.ceilingLights)q.set('ceiling_lights','1');if(s.tailgateLights)q.set('tailgate_lights','1');if(s.night)q.set('night','1');for(const [key,param] of [['expanded','expanded'],['frontExpanded','front_expanded'],['rearExpanded','rear_expanded'],['storage','storage'],['flat','flat']])if(s[key])q.set(param,'1');q.set('location',getStudioLocation().id);q.set('lang',getLanguage());if(reviewMode)q.set("review","1");dealerParams(q);if(privateFurniture){q.set('p',previewKey);q.set('pose',privatePreview?.pose||new URLSearchParams(location.search).get('pose')||'2');q.set('bed_mattress_color',s.bedMattressColor);}return `${location.pathname}?${q}`}
 // Preview-only changes are projected out of saved configurations and specification images.
 const motionBaseline=new Map();
 function motionExportState(s=state){const clean={...s,...Object.fromEntries(motionBaseline)};delete clean.frontStorage;delete clean.cabStorage;delete clean.cabTableOpen;return clean}
@@ -700,7 +720,7 @@ function positionMotion(g,fit){let key=g.name;for(const n of g.children){if(n.us
  // around world (-462,607,462)->(-1319,607,462), transformed to the GLB Z axis.
  if(key==='side-cabinet'&&state.cabTableOpen&&n.name==='B (1)'&&path==='Plywood side cabinet - 1551mm:1')rotateBody(n,[462,607,462],[0,0,1],-90);
  }}
-async function apply(s=state,{history=true,ui=true,entryReveal=false}={}){const ticket=++renderVersion;state=normalizeNewVehicle(normalizeISeat(normalizeDealerOptionState(normalizeMattresses(normalizeBaseVehicle(normalizeShipping(s))),dealerOptions)));state.floorSlide=state.bed==='two-side-bed';if(!wallEnabled()&&!isSuperGL(state))state.ac='none';if(wallEnabled())state.panel='auto';if(panelEnabled())lastPanelColor=panelColor();if(wallEnabled())lastWallColor=state.wall;if(ceilingEnabled())lastCeilingColor=state.ceiling;if(floorEnabled())lastFloorColor=state.floor;if(ui)configureUI();trackStudioSelection(state,{silent:!history});let keys=['vehicle',TAILGATE,...[placementReportFor()?.placements?.[state.front]?.asset_key||state.front,state.bed,state.cab].filter(k=>k!=='none')];if(twiCeilingEnabled(state))keys.push(TWI_KEYS.ceiling);if(['left','both'].includes(state.quarterPanels))keys.push(TWI_KEYS.left);if(['right','both'].includes(state.quarterPanels))keys.push(TWI_KEYS.right);if(wallEnabled())keys.push(WALL.key);if(airconEnabled())keys.push(AIRCON.key);if(panelEnabled())keys.push(PANEL.key);if(ceilingEnabled())keys.push(CEILING.key);if(floorEnabled())keys.push(FLOOR.key);for(const [flag,info] of Object.entries(LIGHTS))if(state[flag])keys.push(info.key);if(state.bed==='lounge-bed')keys.push('lounge-fillers');if(state.bed==='two-side-bed'&&state.flat)keys.push('centre-mattresses');const loading=$('#loading');
+async function apply(s=state,{history=true,ui=true,entryReveal=false}={}){const ticket=++renderVersion;state=normalizeNewVehicle(normalizeISeat(normalizeDealerOptionState(normalizeMattresses(normalizeBaseVehicle(normalizeShipping(s))),dealerOptions)));if(privateFurniture)state=privateFurniture.normalize(state);state.floorSlide=state.bed==='two-side-bed';if(!wallEnabled()&&!isSuperGL(state))state.ac='none';if(wallEnabled())state.panel='auto';if(panelEnabled())lastPanelColor=panelColor();if(wallEnabled())lastWallColor=state.wall;if(ceilingEnabled())lastCeilingColor=state.ceiling;if(floorEnabled())lastFloorColor=state.floor;if(ui)configureUI();trackStudioSelection(state,{silent:!history});let keys=['vehicle',TAILGATE,...[placementReportFor()?.placements?.[state.front]?.asset_key||state.front,state.bed,state.cab].filter(k=>k!=='none')];if(twiCeilingEnabled(state))keys.push(TWI_KEYS.ceiling);if(['left','both'].includes(state.quarterPanels))keys.push(TWI_KEYS.left);if(['right','both'].includes(state.quarterPanels))keys.push(TWI_KEYS.right);if(wallEnabled())keys.push(WALL.key);if(airconEnabled())keys.push(AIRCON.key);if(panelEnabled())keys.push(PANEL.key);if(ceilingEnabled())keys.push(CEILING.key);if(floorEnabled())keys.push(FLOOR.key);for(const [flag,info] of Object.entries(LIGHTS))if(state[flag])keys.push(info.key);if(state.bed==='lounge-bed')keys.push('lounge-fillers');if(state.bed==='two-side-bed'&&state.flat)keys.push('centre-mattresses');const loading=$('#loading');
  const showLoading=()=>{loading.style.display='flex'};
  $('#loading p').textContent='選んだ家具・内装を配置しています';
  // Keep the vehicle visible during short entrance loads; reuse the existing progress UI for longer waits.
@@ -719,19 +739,19 @@ async function apply(s=state,{history=true,ui=true,entryReveal=false}={}){const 
    }
    if(ticket!==renderVersion)return;
   }
- }catch(e){showLoading();$('#loading p').textContent=e.message;throw e}
+ }catch(e){showLoading();$('#loading p').textContent='読み込みに失敗しました: '+e.message;if(privateFurniture)window.dispatchEvent(new Event('m-special-load-failed'));throw e}
  finally{clearTimeout(loadingTimer)}
  for(const p of cache.values()){const g=await p;resetNodes(g)}for(const g of models)g.visible=true;iSeatVisuals.update(models.find(g=>g.name==='i-seat'),state);
  activeAirconMount=null;const airconModel=models.find(g=>g.name===AIRCON.key);if(airconModel&&isSuperGL(state)){activeAirconMount=twiVisuals.airconMount(airconModel.userData.data.bounds);airconModel.position.set(...activeAirconMount.translation_mm);airconModel.rotation.set(0,0,0);airconModel.userData.mount=activeAirconMount}else if(airconModel){delete airconModel.userData.mount}
  const floorModel=models.find(g=>g.name===FLOOR.key);if(floorModel){const replaced=new Set(floorModel.userData.data.source.replaces_vehicle_bodies);for(const node of models.find(g=>g.name==='vehicle').children)if(replaced.has(node.name))node.visible=false}
  const panelModel=models.find(g=>g.name===PANEL.key);if(panelModel){for(const node of panelModel.children)node.visible=!(wallEnabled()&&node.userData.hide_with_wall);const replaced=new Set(panelModel.userData.data.source.replaces_vehicle_bodies);for(const node of models.find(g=>g.name==='vehicle').children)if(replaced.has(node.name))node.visible=false}
  let bed=models.find(g=>g.name===state.bed),cab=models.find(g=>g.name===state.cab);let fit=bed&&SINGLE.includes(state.bed)?(placementReportFor()?.fit||travelFor(bed,cab)):null;if(bed&&['lounge-bed','slide-bed','lounge-slide-bed'].includes(state.bed))stretch(bed,bedLength());if(bed)positionMotion(bed,fit);if(cab)positionMotion(cab,null);const frontModel=models.find(g=>g.name===state.front);if(frontModel)positionMotion(frontModel,null);mattressVisuals.update(models,state,fit,bedLength());setFinish();setWallFinish();setPanelFinish();setCeilingFinish();setFloorFinish();setLighting();
- if(ui){motionUI(fit);$('#dimensions').textContent=state.bed==='none'?`ナロー車体 · ${name(state.front)}`:`ベッド長 ${bedLength().toLocaleString()}mm${fit?'　·　横への展開 '+(state.bed==='aluminum-bed'?fit.front_travel+' / '+fit.rear_travel:fit.travel)+'mm':''}　·　${state.finish==='black'?'ヘキサ':'バーチ'}合板`}
+ if(ui){motionUI(fit);$('#dimensions').textContent=privateFurniture?'M Special':state.bed==='none'?`ナロー車体 · ${name(state.front)}`:`ベッド長 ${bedLength().toLocaleString()}mm${fit?'　·　横への展開 '+(state.bed==='aluminum-bed'?fit.front_travel+' / '+fit.rear_travel:fit.travel)+'mm':''}　·　${state.finish==='black'?'ヘキサ':'バーチ'}合板`}
  if(ui&&((!airconEnabled()&&activeView==='aircon')||(!panelEnabled()&&['panels','tailgate'].includes(activeView))||(!panelEnabled()&&!state.tailgateLights&&activeView==='tailgate-light')||(!ceilingEnabled()&&!twiCeilingEnabled(state)&&activeView==='ceiling')||(!floorEnabled()&&activeView==='floor')))setView('rear');
  updateInteriorPresentation();
  updateFitDisplay();
  await prepareLighting();if(ticket!==renderVersion)return;
- if(history&&!batchRunning)window.history.replaceState(null,'',urlFor());$('#loading').style.display='none';$('#viewport').dataset.assets=keys.join(',');pinStudio?.refresh();studioScale.dimensions(models[0]?.userData.data?.bounds);renderer.render(scene,camera);if(entryReveal&&!matchMedia('(prefers-reduced-motion: reduce)').matches)await new Promise(resolve=>setTimeout(resolve,560));return {keys,fit,bedLength:bedLength()}}
+ if(history&&!batchRunning)window.history.replaceState(null,'',urlFor());$('#loading').style.display='none';$('#viewport').dataset.assets=keys.join(',');pinStudio?.refresh();privatePreview?.update(state);studioScale.dimensions(models[0]?.userData.data?.bounds);renderer.render(scene,camera);if(entryReveal&&!matchMedia('(prefers-reduced-motion: reduce)').matches)await new Promise(resolve=>setTimeout(resolve,560));return {keys,fit,bedLength:bedLength()}}
 // All model and material loads finish above before any selected group is shown.
 // No awaits or intermediate renders separate the floor from the furniture and interior.
 const checkMarkers=new THREE.Group();scene.add(checkMarkers);
@@ -828,7 +848,7 @@ function centerPortraitEditor(){
 }
 function setView(v){activeView=v;const [eye,target]=views[v];camera.position.set(...eye);controls.target.set(...target);viewFitScale=responsiveViewScale(v);camera.position.sub(controls.target).multiplyScalar(viewFitScale).add(controls.target);camera.up.set(0,1,0);controls.maxPolarAngle=THREE.MathUtils.degToRad(110);if(v==='top'){camera.position.z+=.1;camera.up.set(1,0,0)}controls.update();centerPortraitEditor();centerPcEditor();updateInteriorPresentation();$$('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===v));renderer.render(scene,camera)}
 const observer=new ResizeObserver(()=>{if(batchRunning)return;let rect=$('#viewport').getBoundingClientRect();renderer.setSize(rect.width,rect.height,false);camera.aspect=rect.width/rect.height;const nextScale=responsiveViewScale(activeView);camera.position.sub(controls.target).multiplyScalar(nextScale/viewFitScale).add(controls.target);viewFitScale=nextScale;if(matchMedia('(max-width:850px) and (orientation:portrait)').matches)controls.maxDistance=Math.max(12000,camera.position.distanceTo(controls.target));camera.updateProjectionMatrix();if(frameOpening)frameOpening();else if(pcEditor()&&activeView==='home')setView(activeView);else centerPortraitEditor();renderer.render(scene,camera)});observer.observe($('#viewport'));
-function animate(){requestAnimationFrame(animate);if(!batchRunning&&!lightingPreparing&&!contextUnavailable&&!document.hidden){controls.update();if(needsFrame){renderer.render(scene,camera);needsFrame=false}}}animate();setView(DEFAULT_VIEW);
+function animate(){requestAnimationFrame(animate);privatePreview?.tick(performance.now());if(!batchRunning&&!lightingPreparing&&!contextUnavailable&&!document.hidden){controls.update();if(needsFrame){renderer.render(scene,camera);needsFrame=false}}}animate();setView(DEFAULT_VIEW);
 window.addEventListener('studio-step-change',()=>{
  // Resume the previous camera fit before the existing non-editor resize path.
  if(pcFramed&&!pcEditor()&&innerWidth>850&&!frameOpening&&activeView==='home'){
@@ -856,7 +876,7 @@ async function ensurePins(){
   choices:{FRONT,FULL,SINGLE,CAB},modules,moduleNames,
   bedMattressEnabled,frontMattressEnabled
  });
- document.documentElement.dataset.studioUi='ready';
+ document.documentElement.dataset.studioUi='ready';privatePreview?.update(state);
  $('#studio-loading-shell')?.remove();
 }
 function openReplacement(id){if(document.documentElement.dataset.studioStep==='interior')pinStudio?.openForModel(id);}
@@ -1188,7 +1208,7 @@ wallVerification=await fetch('interior-wall-fit.json?v=wall-1').then(r=>r.json()
   iSeatControls=createISeatControls({getState:()=>state,getLanguage,onChange:patch=>apply({...state,...patch}).catch(console.error),onSlidePreview:slide=>{state=normalizeISeat({...state,iSeatSlide:slide});iSeatVisuals.update(scene.getObjectByName('i-seat'),state);needsFrame=true}});
   mattressVisuals=createMattressVisuals({renderer,onTextureReady:()=>{needsFrame=true}});
   iSeatVisuals=createISeatVisuals({renderer,onTextureReady:()=>{needsFrame=true}});
-  countertopVisuals=await createCountertopVisuals({renderer});
+  await getCountertopVisuals();
   outro=createOutro({
  captureSpecification:completedSpecification,
  captureEnquiry:enquiryPreviews,
@@ -1267,6 +1287,7 @@ wallVerification=await fetch('interior-wall-fit.json?v=wall-1').then(r=>r.json()
   ({airconUI,heaterUI,insulationUI,electricalUI}=createEquipmentUI({getState:()=>state,getLastWallColor:()=>lastWallColor,apply,AIRCON,HEATER,INSULATION,WALL_COLORS,dealerOptions,airconEnabled,heaterEnabled,insulationEnabled,electricalEnabled,wallEnabled,isSuperGL,electricalLabel}));
   createLayoutShare({urlFor});
   await import('./studio-photo.js?v=20261008-ga');
+  if(privateFurniture&&!privatePreview)privatePreview=await privateFurniture.create({scene,renderer,visualMaterials,getCountertopVisuals,getState:()=>state,getLanguage,invalidate:()=>{needsFrame=true},onPose:()=>{const url=urlFor();if(location.pathname+location.search!==url){try{history.replaceState(null,'',url)}catch(error){console.warn('M Special URL update failed',error)}}}});
   if(document.documentElement.classList.contains('intro-active'))initLayoutRecall({begin:()=>opening.start(),restore:restoreLayout});
  })();
 }
@@ -1279,7 +1300,7 @@ if(completeEntry){
  }finally{document.documentElement.classList.remove('complete-loading');}
 }else{
  if(document.documentElement.classList.contains('intro-active')&&!reviewMode)await opening.play();
- else {await ensureStudioFeatures();await apply();await ensurePins();requestAnimationFrame(()=>studioEnvironment.load());initLayoutRecall({begin:()=>opening.start(),restore:restoreLayout});}
+ else {await ensureStudioFeatures();await apply();await ensurePins();window.dispatchEvent(new Event('m-special-ready'));requestAnimationFrame(()=>studioEnvironment.load());initLayoutRecall({begin:()=>opening.start(),restore:restoreLayout});}
 }
 
 })().catch(e=>{
@@ -1295,5 +1316,6 @@ if(completeEntry){
  message.style.whiteSpace='pre-wrap';
  message.style.overflowWrap='anywhere';
  const loading=document.querySelector('#loading');
- if(loading)loading.style.display='flex';
+ if(loading){loading.style.display='flex';const spinner=loading.querySelector('.spinner');if(spinner)spinner.hidden=true;}
+ window.dispatchEvent(new Event('m-special-load-failed'));
 });

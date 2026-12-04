@@ -11,7 +11,7 @@ export async function createCountertopVisuals({renderer}){
  const material=new THREE.MeshStandardMaterial({name:'ALBERO melamine oak-grain surface',map:texture,color:0xffffff,roughness:.86,metalness:0,side:THREE.DoubleSide});
  material.userData.countertop='albero';
 
- return {ready,apply(node,moduleId){
+ return {ready,material,apply(node,moduleId){
   if(!MODULES.has(moduleId))return;
   const [lo,hi]=node.userData.bounds,longAxis=hi[0]-lo[0]>hi[2]-lo[2]?0:2,crossAxis=longAxis===0?2:0;
   for(const original of [...node.children]){
