@@ -12,7 +12,7 @@ async function resolveCountertopVisuals(getCountertopVisuals,renderer){
  let visuals=await getCountertopVisuals?.();
  // Also tolerate an older caller/factory with only the apply() placeholder.
  if(!visuals?.material){
-  const {createCountertopVisuals}=await import('../countertops.js?v=20261204f');
+  const {createCountertopVisuals}=await import('../countertops.js?v=20261205a');
   visuals=await createCountertopVisuals({renderer});
  }
  if(!visuals?.material)throw Error('M Special: 天板の材質を初期化できませんでした。');
@@ -81,7 +81,7 @@ export async function create({scene,renderer,visualMaterials,getCountertopVisual
  let selected=['1','2','3','4'].includes(new URLSearchParams(location.search).get('pose'))?new URLSearchParams(location.search).get('pose'):'2';
  let transition=null;
  const panel=document.createElement('details');panel.id='m-special-controls';panel.open=true;panel.dataset.moduleI18n='';
- panel.innerHTML='<summary>M Special</summary><div class="m-special-body"><p class="m-special-finish"></p><div class="m-special-poses" role="group"></div><fieldset class="mattress-colors"><legend></legend><div class="mattress-color-list"></div></fieldset><p class="m-special-status" role="status" aria-live="polite"></p></div>';
+ panel.innerHTML='<summary>Hexa Cove</summary><div class="m-special-body"><p class="m-special-finish"></p><div class="m-special-poses" role="group"></div><fieldset class="mattress-colors"><legend></legend><div class="mattress-color-list"></div></fieldset><p class="m-special-status" role="status" aria-live="polite"></p></div>';
  document.querySelector('.stage').append(panel);
  const names={ja:['収納を開く','ラウンジ','フルベッド','掘りごたつ'],en:['Open storage','Lounge','Full bed','Sunken table']};
  const poseButtons=[];
@@ -89,17 +89,17 @@ export async function create({scene,renderer,visualMaterials,getCountertopVisual
  // Uses the same color IDs, swatch assets and delegated change handler as studio mattresses.
  panel.querySelector('.mattress-color-list').innerHTML=MATTRESS_COLORS.map(c=>`<label class="mattress-color"><input type="radio" name="m-special-color" data-mattress-color="bed" value="${c.id}"><img src="${c.image}" width="56" height="56" alt=""><span data-color-label="${c.id}"></span></label>`).join('');
  function update(s=getState()){
-  const en=getLanguage()==='en';if(document.title!=='M Special — Layout Studio')document.title='M Special — Layout Studio';
+  const en=getLanguage()==='en';if(document.title!=='Hexa Cove — Layout Studio')document.title='Hexa Cove — Layout Studio';
   panel.querySelector('.m-special-finish').textContent=en?'Hexa plywood':'Hexa合板';
   panel.querySelector('legend').textContent=en?'Cushion colour':'クッションの色';
   panel.querySelector('.m-special-poses').setAttribute('aria-label',en?'Layout':'状態');
   poseButtons.forEach((b,i)=>{b.textContent=names[en?'en':'ja'][i];b.disabled=!!transition;b.setAttribute('aria-pressed',String(b.dataset.privatePose===selected));});
   for(const c of MATTRESS_COLORS){panel.querySelector(`[data-color-label="${c.id}"]`).textContent=en?c.en:c.ja;panel.querySelector(`input[value="${c.id}"]`).checked=s.bedMattressColor===c.id;}
   const color=MATTRESS_COLORS.find(c=>c.id===s.bedMattressColor)||MATTRESS_COLORS[1];for(const m of cushions)m.color.set(color.hex);
-  const title=document.querySelector('#layout-name');if(title)title.textContent='M Special';
+  const title=document.querySelector('#layout-name');if(title)title.textContent='Hexa Cove';
   const rows=document.querySelectorAll('.pin-summary li');
-  if(rows.length>=8){rows[0].querySelector('strong').textContent=en?'Furniture':'家具';rows[0].querySelector('span').textContent='M Special';rows[7].querySelector('span').textContent=en?color.en:color.ja;}
-  const choice=document.querySelector('[data-choice="bed"]');if(choice)choice.textContent='M Special';
+  if(rows.length>=8){rows[0].querySelector('strong').textContent=en?'Furniture':'家具';rows[0].querySelector('span').textContent='Hexa Cove';rows[7].querySelector('span').textContent=en?color.en:color.ja;}
+  const choice=document.querySelector('[data-choice="bed"]');if(choice)choice.textContent='Hexa Cove';
   panel.querySelector('.m-special-status').textContent=transition?(en?'Moving…':'動作中…'):names[en?'en':'ja'][Number(selected)-1];
   invalidate();
  }

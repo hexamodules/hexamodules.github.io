@@ -12,7 +12,7 @@ async function resolveCountertopVisuals(getCountertopVisuals,renderer){
  let visuals=await getCountertopVisuals?.();
  // Also tolerate an older caller/factory with only the apply() placeholder.
  if(!visuals?.material){
-  const {createCountertopVisuals}=await import('../countertops.js?v=20261204f');
+  const {createCountertopVisuals}=await import('../countertops.js?v=20261205a');
   visuals=await createCountertopVisuals({renderer});
  }
  if(!visuals?.material)throw Error('Hexa Nook: 天板の材質を初期化できませんでした。');
