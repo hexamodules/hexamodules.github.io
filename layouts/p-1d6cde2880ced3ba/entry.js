@@ -5,7 +5,7 @@ const assetVersion=new URL(import.meta.url).searchParams.get('v');
 function assetURL(path){const url=new URL(path,import.meta.url);if(assetVersion)url.searchParams.set('v',assetVersion);return url;}
 async function modelFile(path,kind){
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
- try{const response=await fetch(assetURL(path),{signal:controller.signal});if(!response.ok)throw Error('Hexa Nook: model download failed ('+response.status+')');return await response[kind]();}
+ try{const response=await fetch(assetURL(path),{signal:controller.signal});if(!response.ok)throw Error('Hexa Cove: model download failed ('+response.status+')');return await response[kind]();}
  finally{clearTimeout(timer);}
 }
 async function resolveCountertopVisuals(getCountertopVisuals,renderer){
@@ -15,18 +15,18 @@ async function resolveCountertopVisuals(getCountertopVisuals,renderer){
   const {createCountertopVisuals}=await import('../countertops.js?v=20261205a');
   visuals=await createCountertopVisuals({renderer});
  }
- if(!visuals?.material)throw Error('Hexa Nook: 天板の材質を初期化できませんでした。');
+ if(!visuals?.material)throw Error('Hexa Cove: 天板の材質を初期化できませんでした。');
  return visuals;
 }
-export const displayName='Hexa Nook ハイルーフ';
+export const displayName='Hexa Cove High Roof';
 export const normalize=s=>({...s,vehicle:'dx',front:'none',bed:'none',cab:'none',finish:'black',ac:'none',bedMattress:false,frontMattress:false});
 export function initial(s){const q=new URLSearchParams(location.search);return normalize({...s,...(!q.has('floor')?{floor:'teak'}:{}),...(!q.has('wall')?{wall:'white',panel:'auto'}:{}),...(!q.has('ceiling')?{ceiling:'white-ash'}:{})});}
 export async function create({scene,renderer,visualMaterials,getCountertopVisuals,getState,getLanguage,invalidate,onPose}){
  const countertopVisuals=await resolveCountertopVisuals(getCountertopVisuals,renderer);
  const css=document.createElement('link');css.rel='stylesheet';css.href=assetURL('preview.css');document.head.append(css);
- const data=await modelFile('scene.json','json');if(data.units!=='mm'||data.version!==1)throw Error('Hexa Nook: incompatible model');
- const buffer=await modelFile(data.binary,'arrayBuffer');if(buffer.byteLength!==data.bytes)throw Error('Hexa Nook: incomplete model');
- const group=new THREE.Group();group.name='Hexa Nook';scene.add(group);
+ const data=await modelFile('scene.json','json');if(data.units!=='mm'||data.version!==1)throw Error('Hexa Cove: incompatible model');
+ const buffer=await modelFile(data.binary,'arrayBuffer');if(buffer.byteLength!==data.bytes)throw Error('Hexa Cove: incomplete model');
+ const group=new THREE.Group();group.name='Hexa Cove';scene.add(group);
  const cushions=[];
  // Reuse the studio's fixed ALBERO material, including its texture settings.
  // It is outside the selectable plywood/cushion material collections.
@@ -37,7 +37,7 @@ export async function create({scene,renderer,visualMaterials,getCountertopVisual
    const image=new THREE.TextureLoader().loadAsync(assetURL('../assets/countertop-albero-surface.jpg').href).then(texture=>{if(expired){texture.dispose();return null;}return texture;});
    const loaded=await Promise.race([image,new Promise((_,reject)=>{timer=setTimeout(()=>{expired=true;reject(Error('Countertop image timed out'));},8000);})]);
    if(loaded){countertopVisuals.material.map.image=loaded.image;countertopVisuals.material.map.needsUpdate=true;loaded.dispose();}
-  }catch(error){countertopVisuals.material.map=null;countertopVisuals.material.color.set('#b89b72');countertopVisuals.material.needsUpdate=true;console.warn('Hexa Nook: countertop image unavailable; showing furniture with fallback material',error);}
+  }catch(error){countertopVisuals.material.map=null;countertopVisuals.material.color.set('#b89b72');countertopVisuals.material.needsUpdate=true;console.warn('Hexa Cove: countertop image unavailable; showing furniture with fallback material',error);}
   finally{clearTimeout(timer);}
  }
  // Bed slats: the studio's birch face grain; the cut sides get the ply-edge stripes from visualMaterials.mesh().
@@ -45,7 +45,7 @@ export async function create({scene,renderer,visualMaterials,getCountertopVisual
  if(data.materials.some(m=>m.kind==='birch')){
   let timer;
   try{birchGrain=await Promise.race([new THREE.TextureLoader().loadAsync(assetURL('../assets/wood-grain.jpg').href),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Birch image timed out')),8000);})]);birchGrain.wrapS=birchGrain.wrapT=THREE.RepeatWrapping;birchGrain.colorSpace=THREE.SRGBColorSpace;birchGrain.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());}
-  catch(error){birchGrain=null;console.warn('Hexa Nook: birch image unavailable; plain colour',error);}
+  catch(error){birchGrain=null;console.warn('Hexa Cove: birch image unavailable; plain colour',error);}
   finally{clearTimeout(timer);}
  }
  const mats=data.materials.map(info=>{
@@ -94,7 +94,7 @@ export async function create({scene,renderer,visualMaterials,getCountertopVisual
  let selected=['1','2','3'].includes(new URLSearchParams(location.search).get('pose'))?new URLSearchParams(location.search).get('pose'):'2';
  let transition=null;
  const panel=document.createElement('details');panel.id='m-special-controls';panel.open=true;panel.dataset.moduleI18n='';
- panel.innerHTML='<summary>Hexa Nook</summary><div class="m-special-body"><p class="m-special-finish"></p><div class="m-special-poses" role="group"></div><fieldset class="mattress-colors"><legend></legend><div class="mattress-color-list"></div></fieldset><p class="m-special-status" role="status" aria-live="polite"></p></div>';
+ panel.innerHTML='<summary>Hexa Cove</summary><div class="m-special-body"><p class="m-special-finish"></p><div class="m-special-poses" role="group"></div><fieldset class="mattress-colors"><legend></legend><div class="mattress-color-list"></div></fieldset><p class="m-special-status" role="status" aria-live="polite"></p></div>';
  document.querySelector('.stage').append(panel);
  const names={ja:['収納','ラウンジ','ベッド'],en:['Storage','Lounge','Bed']};
  const poseButtons=[];
@@ -233,17 +233,17 @@ export async function create({scene,renderer,visualMaterials,getCountertopVisual
  }
  function update(s=getState()){
   raiseRoof();
-  const en=getLanguage()==='en';if(document.title!=='Hexa Nook High Roof — Layout Studio')document.title='Hexa Nook High Roof — Layout Studio';
+  const en=getLanguage()==='en';if(document.title!=='Hexa Cove High Roof — Layout Studio')document.title='Hexa Cove High Roof — Layout Studio';
   panel.querySelector('.m-special-finish').textContent=en?'Hexa plywood · High roof':'Hexa合板 · ハイルーフ';
   panel.querySelector('legend').textContent=en?'Cushion colour':'クッションの色';
   panel.querySelector('.m-special-poses').setAttribute('aria-label',en?'Layout':'状態');
   poseButtons.forEach((b,i)=>{b.textContent=names[en?'en':'ja'][i];b.disabled=!!transition;b.setAttribute('aria-pressed',String(b.dataset.privatePose===selected));});
   for(const c of MATTRESS_COLORS){panel.querySelector(`[data-color-label="${c.id}"]`).textContent=en?c.en:c.ja;panel.querySelector(`input[value="${c.id}"]`).checked=s.bedMattressColor===c.id;}
   const color=MATTRESS_COLORS.find(c=>c.id===s.bedMattressColor)||MATTRESS_COLORS[1];for(const m of cushions)m.color.set(color.hex);
-  const title=document.querySelector('#layout-name');if(title)title.textContent='Hexa Nook ハイルーフ';
+  const title=document.querySelector('#layout-name');if(title)title.textContent='Hexa Cove High Roof';
   const rows=document.querySelectorAll('.pin-summary li');
-  if(rows.length>=8){rows[0].querySelector('strong').textContent=en?'Furniture':'家具';rows[0].querySelector('span').textContent='Hexa Nook ハイルーフ';rows[7].querySelector('span').textContent=en?color.en:color.ja;}
-  const choice=document.querySelector('[data-choice="bed"]');if(choice)choice.textContent='Hexa Nook ハイルーフ';
+  if(rows.length>=8){rows[0].querySelector('strong').textContent=en?'Furniture':'家具';rows[0].querySelector('span').textContent='Hexa Cove High Roof';rows[7].querySelector('span').textContent=en?color.en:color.ja;}
+  const choice=document.querySelector('[data-choice="bed"]');if(choice)choice.textContent='Hexa Cove High Roof';
   panel.querySelector('.m-special-status').textContent=transition?(en?'Moving…':'動作中…'):names[en?'en':'ja'][Number(selected)-1];
   invalidate();
  }
