@@ -844,6 +844,7 @@ function centerPcEditor(){
 }
 function centerPortraitEditor(){
  if(!portraitView.matches||activeView!=='home'||document.documentElement.matches('.intro-active,.outro-active'))return;
+ if(privateFurniture&&matchMedia('(max-width:600px) and (orientation:portrait)').matches){camera.position.sub(controls.target).normalize().multiplyScalar(2500).add(controls.target);controls.update();framePortrait(camera,controls,[...loadedModels.values()].map(entry=>entry.group),{left:.025,right:.975,top:.06,bottom:.82});return;}
  framePortrait(camera,controls,[...loadedModels.values()].map(entry=>entry.group),{left:.04,right:.96,top:.08,bottom:.92});
 }
 function setView(v){activeView=v;const [eye,target]=views[v];camera.position.set(...eye);controls.target.set(...target);viewFitScale=responsiveViewScale(v);camera.position.sub(controls.target).multiplyScalar(viewFitScale).add(controls.target);camera.up.set(0,1,0);controls.maxPolarAngle=THREE.MathUtils.degToRad(110);if(v==='top'){camera.position.z+=.1;camera.up.set(1,0,0)}controls.update();centerPortraitEditor();centerPcEditor();updateInteriorPresentation();$$('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===v));renderer.render(scene,camera)}
@@ -1300,7 +1301,7 @@ if(completeEntry){
  }finally{document.documentElement.classList.remove('complete-loading');}
 }else{
  if(document.documentElement.classList.contains('intro-active')&&!reviewMode)await opening.play();
- else {await ensureStudioFeatures();await apply();await ensurePins();window.dispatchEvent(new Event('m-special-ready'));requestAnimationFrame(()=>studioEnvironment.load());initLayoutRecall({begin:()=>opening.start(),restore:restoreLayout});}
+ else {await ensureStudioFeatures();await apply();await ensurePins();if(privateFurniture){const {installPrivateMobile}=await import('./private-mobile.js?v=20261206');installPrivateMobile({name:privateFurniture.displayName||'Hexa',onResize:()=>setView('home'),measureBody:()=>{const rect=renderer.domElement.getBoundingClientRect(),p=new THREE.Vector3();let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity;camera.updateMatrixWorld();for(const {group} of loadedModels.values()){if(!group.visible||!['vehicle','vehicle-body-completion'].includes(group.name))continue;group.updateMatrixWorld(true);group.traverseVisible(o=>{if(!o.isMesh)return;const a=o.geometry.attributes.position;for(let i=0;i<a.count;i++){p.fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld).project(camera);const x=rect.x+(p.x+1)*rect.width/2,y=rect.y+(1-p.y)*rect.height/2;left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y)}})}return {left,right,top,bottom,width:right-left,height:bottom-top}}});}window.dispatchEvent(new Event('m-special-ready'));requestAnimationFrame(()=>studioEnvironment.load());initLayoutRecall({begin:()=>opening.start(),restore:restoreLayout});}
 }
 
 })().catch(e=>{
